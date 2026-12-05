@@ -1,0 +1,17 @@
+{
+  "id": "./",
+  "name": "Prism Wyrms",
+  "short_name": "Prism Wyrms",
+  "description": "Eat glowing gems, grow your wyrm, and outsmart rival bots.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "any",
+  "background_color": "#1b1436",
+  "theme_color": "#1b1436",
+  "categories": ["games", "entertainment"],
+  "icons": [
+    {"src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"}
+  ]
+}
