@@ -59,7 +59,7 @@ button.alt{background:#7c5cff;color:#fff}
 <button onclick="start()">↻ Play again</button><button class="alt" onclick="toMenu()">Menu</button>
 </div></div>
 <script>
-var cv=document.getElementById("c"),g=cv.getContext("2d"),W=3200,H=3200,SP=9,FOOD=420,BOTS=14;
+var cv=document.getElementById("c"),g=cv.getContext("2d"),W=3200,H=3200,SP=9,FOOD=560,BOTS=14;
 var snakes=[],food=[],parts=[],me,cam={x:W/2,y:H/2,z:1},st="menu",mouse=null,keys={},boost=false,tl=0,mode="c",dif=1,time=0,best=0,sh=0,names=["Zippy","Moss","Blip","Nova","Fizz","Gumdrop","Echo","Taro","Pixel","Rumble","Juno","Kiwi","Orbit","Pebble","Wisp","Mango"];
 var pal=[["#ff5d8f","#ffb3c9"],["#2ec4b6","#9ff3ea"],["#ffd23f","#fff0a8"],["#7c5cff","#c9bdf5"],["#ff9f1c","#ffd9a0"],["#4cc9f0","#b5ecfb"],["#80ed99","#d3fbd9"],["#f15bb5","#fbc1e6"]];
 var demoGems=0,ownedItems=["classic"],equippedSkin="classic",equippedArena="default";
@@ -75,7 +75,7 @@ function ln(s){return 12+Math.floor(s.score/3)}
 function rad(s){return Math.min(22,9+s.len*.04)}
 var FR=["🍎","🍊","🍋","🍇","🍓","🍏","🍐"],FR2=["🍉","🍍","🥭","🍑"];
 function fr(t){return t==0?FR[Math.floor(R(0,FR.length))]:t==1?FR2[Math.floor(R(0,FR2.length))]:t==2?"🍍":["🍌","🥥","🍒"][t-3]}
-function pt(){var a=snakes.filter(function(s){return!s.dead}),s=a.length?a[Math.floor(R(0,a.length))]:{x:0,y:0},an=R(0,6.28),d=R(0,1600);return{x:s.x+Math.cos(an)*d,y:s.y+Math.sin(an)*d}}
+function pt(){var a=snakes.filter(function(s){return!s.dead}),s=a.length?a[Math.floor(R(0,a.length))]:{x:0,y:0},an=R(0,6.28),d=R(0,1050);return{x:s.x+Math.cos(an)*d,y:s.y+Math.sin(an)*d}}
 function gemp(t,v,c){var q=pt();gem(q.x,q.y,t,v,c)}
 function gem(x,y,t,v,c){food.push({x:x,y:y,t:t||0,v:v||1,r:t==1?8:t==2?11:t>=3?11:5,c:c||pal[Math.floor(R(0,pal.length))][0],p:R(0,6),e:fr(t||0)})}
 function spawn(){var r=Math.random();if(r<.03)gemp(3+Math.floor(R(0,3)),0,["#4cc9f0","#80ed99","#ffd23f"][Math.floor(R(0,3))]);
