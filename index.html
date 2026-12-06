@@ -21,6 +21,10 @@ button.alt{background:#7c5cff;color:#fff}
 .hide{display:none!important}.s{color:#c9bdf5;font-size:.9rem}
 @media(max-width:420px){.box{padding:18px 16px}.box h1{font-size:1.75rem}#boost{width:70px;height:70px;right:14px;bottom:calc(16px + env(safe-area-inset-bottom,0px))}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+.audio-controls{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:10px 0}
+.audio-controls button{font-size:.88rem;padding:9px 12px;margin:0;min-height:40px}
+.audio-note{font-size:.78rem;color:#c9bdf5;margin:4px 0 0}
+
 
 #shopMenu .box{max-width:520px;max-height:82vh;overflow:auto}
 .shop-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:14px 0;text-align:left}
@@ -36,13 +40,17 @@ button.alt{background:#7c5cff;color:#fff}
 <button id="pauseBtn" aria-label="Pause game" onclick="togglePause()">Ⅱ Pause</button>
 <div class="ov" id="pauseMenu" style="display:none"><div class="box">
 <h1>Game paused</h1><div class="s">Take a break. Your progress is waiting.</div>
-<button onclick="togglePause()">▶ Resume</button><button class="alt" onclick="toMenu()">Menu</button>
+<button onclick="togglePause()">▶ Resume</button><button class="alt" onclick="toMenu()">Menu</button><div class="audio-controls"><button class="alt" onclick="toggleMusic()">♫ Music ON/OFF</button><button class="alt" onclick="toggleSfx()">🔊 Effects ON/OFF</button></div>
 </div></div>
 <div class="ov" id="menu"><div class="box">
 <h1>🌈 Prism Wyrms</h1><div class="s">Eat glowing gems, grow long, outsmart the other wyrms!</div>
 <input id="nm" maxlength="12" placeholder="Your name" value="Sparkle">
 <select id="mode"><option value="c">Classic: survive &amp; grow</option><option value="t">Time Attack: 90 seconds</option></select>
 <select id="dif"><option value="0">Easy bots</option><option value="1" selected>Normal bots</option><option value="2">Hard bots</option></select>
+<div class="audio-controls" aria-label="Audio settings">
+<button class="alt" id="musicToggle" onclick="toggleMusic()">♫ Music: ON</button>
+<button class="alt" id="sfxToggle" onclick="toggleSfx()">🔊 Effects: ON</button>
+</div><div class="audio-note">Original lightweight game music</div>
 <button onclick="start()">▶ Play</button><button class="alt" onclick="openShop()">🛍 Shop</button>
 <div class="s" style="margin-top:12px">Steer: mouse / touch / arrow keys · Boost: hold click, Space, or ⚡<br>Best score: <b id="best">0</b></div>
 </div></div>
@@ -59,6 +67,20 @@ button.alt{background:#7c5cff;color:#fff}
 <button onclick="start()">↻ Play again</button><button class="alt" onclick="toMenu()">Menu</button>
 </div></div>
 <script>
+
+var audioCtx=null,musicTimer=null,musicStep=0,musicEnabled=true,sfxEnabled=true,musicMode="menu";
+try{musicEnabled=localStorage.getItem("pw_music")!=="off";sfxEnabled=localStorage.getItem("pw_sfx")!=="off"}catch(e){}
+function audioReady(){var AC=window.AudioContext||window.webkitAudioContext;if(!AC)return null;if(!audioCtx)audioCtx=new AC();if(audioCtx.state==="suspended")audioCtx.resume();return audioCtx}
+function tone(freq,duration,volume,type,when){var a=audioReady();if(!a)return;var o=a.createOscillator(),v=a.createGain(),t=when||a.currentTime;o.type=type||"sine";o.frequency.setValueAtTime(freq,t);v.gain.setValueAtTime(.0001,t);v.gain.exponentialRampToValueAtTime(Math.max(.0002,volume||.025),t+.025);v.gain.exponentialRampToValueAtTime(.0001,t+duration);o.connect(v);v.connect(a.destination);o.start(t);o.stop(t+duration+.03)}
+var menuMelody=[523,659,784,659,587,698,880,698,523,659,784,988,880,784,659,587];
+var gameMelody=[392,494,587,494,440,523,659,523,349,440,523,440,392,494,587,659];
+function stopMusic(){if(musicTimer){clearInterval(musicTimer);musicTimer=null}}
+function startMusic(mode){musicMode=mode||"menu";stopMusic();if(!musicEnabled)return;audioReady();musicStep=0;var seq=musicMode==="game"?gameMelody:menuMelody;musicTimer=setInterval(function(){if(!musicEnabled||!audioCtx||audioCtx.state!=="running")return;var n=seq[musicStep%seq.length],t=audioCtx.currentTime;tone(n,.22,.018,"triangle",t);if(musicStep%4===0)tone(n/2,.34,.012,"sine",t);musicStep++},270)}
+function toggleMusic(){musicEnabled=!musicEnabled;try{localStorage.setItem("pw_music",musicEnabled?"on":"off")}catch(e){}if(musicEnabled)startMusic(musicMode);else stopMusic();updateAudioLabels()}
+function toggleSfx(){sfxEnabled=!sfxEnabled;try{localStorage.setItem("pw_sfx",sfxEnabled?"on":"off")}catch(e){}updateAudioLabels()}
+function updateAudioLabels(){var m=document.getElementById("musicToggle"),s=document.getElementById("sfxToggle");if(m)m.textContent="♫ Music: "+(musicEnabled?"ON":"OFF");if(s)s.textContent="🔊 Effects: "+(sfxEnabled?"ON":"OFF")}
+function playSfx(kind){if(!sfxEnabled)return;var seq=kind==="unlock"?[660,880,1046]:kind==="over"?[440,330,262]:[740,980];seq.forEach(function(n,i){tone(n,.12,.035,"sine",audioCtx?audioCtx.currentTime+i*.09:undefined)})}
+
 var cv=document.getElementById("c"),g=cv.getContext("2d"),W=3200,H=3200,SP=9,FOOD=560,BOTS=14;
 var snakes=[],food=[],parts=[],me,cam={x:W/2,y:H/2,z:1},st="menu",mouse=null,keys={},boost=false,tl=0,mode="c",dif=1,time=0,best=0,sh=0,names=["Zippy","Moss","Blip","Nova","Fizz","Gumdrop","Echo","Taro","Pixel","Rumble","Juno","Kiwi","Orbit","Pebble","Wisp","Mango"];
 var pal=[["#ff5d8f","#ffb3c9"],["#2ec4b6","#9ff3ea"],["#ffd23f","#fff0a8"],["#7c5cff","#c9bdf5"],["#ff9f1c","#ffd9a0"],["#4cc9f0","#b5ecfb"],["#80ed99","#d3fbd9"],["#f15bb5","#fbc1e6"]];
@@ -80,7 +102,7 @@ function gemp(t,v,c){var q=pt();gem(q.x,q.y,t,v,c)}
 function gem(x,y,t,v,c){food.push({x:x,y:y,t:t||0,v:v||1,r:t==1?8:t==2?11:t>=3?11:5,c:c||pal[Math.floor(R(0,pal.length))][0],p:R(0,6),e:fr(t||0)})}
 function spawn(){var r=Math.random();if(r<.03)gemp(3+Math.floor(R(0,3)),0,["#4cc9f0","#80ed99","#ffd23f"][Math.floor(R(0,3))]);
  else if(r<.07)gemp(2,8,"#ffd23f");else if(r<.2)gemp(1,3);else gemp(0,1)}
-function start(){document.getElementById("menu").classList.add("hide");document.getElementById("shopMenu").classList.add("hide");document.getElementById("over").classList.add("hide");document.getElementById("pauseMenu").style.display="none";
+function start(){audioReady();startMusic("game");document.getElementById("menu").classList.add("hide");document.getElementById("shopMenu").classList.add("hide");document.getElementById("over").classList.add("hide");document.getElementById("pauseMenu").style.display="none";
  document.getElementById("pauseBtn").style.display="block";
  mode=document.getElementById("mode").value;dif=+document.getElementById("dif").value;snakes=[];food=[];parts=[];time=mode=="t"?90:0;
  me=null;me=mk(document.getElementById("nm").value.trim()||"Player",false);
@@ -89,11 +111,11 @@ function start(){document.getElementById("menu").classList.add("hide");document.
  snakes.push(me);
  for(var i=0;i<BOTS;i++)snakes.push(mk(names[i%names.length],true));
  for(i=0;i<FOOD;i++)spawn();cam.x=me.x;cam.y=me.y;st="play";document.getElementById("boost").style.display="ontouchstart" in window?"block":"none"}
-function toMenu(){document.getElementById("over").classList.add("hide");document.getElementById("pauseMenu").style.display="none";document.getElementById("pauseBtn").style.display="none";document.getElementById("boost").style.display="none";document.getElementById("menu").classList.remove("hide");st="menu";boost=false}
-function togglePause(){if(st==="play"){st="pause";boost=false;document.getElementById("pauseMenu").style.display="flex";document.getElementById("pauseBtn").textContent="▶ Resume";document.getElementById("pauseBtn").setAttribute("aria-label","Resume game")}else if(st==="pause"){st="play";last=performance.now();document.getElementById("pauseMenu").style.display="none";document.getElementById("pauseBtn").textContent="Ⅱ Pause";document.getElementById("pauseBtn").setAttribute("aria-label","Pause game")}}
+function toMenu(){startMusic("menu");document.getElementById("over").classList.add("hide");document.getElementById("pauseMenu").style.display="none";document.getElementById("pauseBtn").style.display="none";document.getElementById("boost").style.display="none";document.getElementById("menu").classList.remove("hide");st="menu";boost=false}
+function togglePause(){if(st==="play"){st="pause";stopMusic();boost=false;document.getElementById("pauseMenu").style.display="flex";document.getElementById("pauseBtn").textContent="▶ Resume";document.getElementById("pauseBtn").setAttribute("aria-label","Resume game")}else if(st==="pause"){st="play";startMusic("game");last=performance.now();document.getElementById("pauseMenu").style.display="none";document.getElementById("pauseBtn").textContent="Ⅱ Pause";document.getElementById("pauseBtn").setAttribute("aria-label","Pause game")}}
 function die(s){if(s.dead)return;s.dead=true;for(var i=0;i<s.segs.length;i+=2)gem(s.segs[i].x+R(-8,8),s.segs[i].y+R(-8,8),1,3,s.c1);
  for(i=0;i<25;i++)burst(s.x,s.y,s.c1,1.6);if(s===me){sh=14;end("You were caught!")}else s.rr=3}
-function end(t){st="over";boost=false;document.getElementById("boost").style.display="none";document.getElementById("pauseMenu").style.display="none";document.getElementById("pauseBtn").style.display="none";var rk=rank();if(me.score>best){best=rs(me.score);try{localStorage.setItem("pw_best",best)}catch(e){}document.getElementById("best").textContent=best}
+function end(t){st="over";stopMusic();playSfx("over");boost=false;document.getElementById("boost").style.display="none";document.getElementById("pauseMenu").style.display="none";document.getElementById("pauseBtn").style.display="none";var rk=rank();if(me.score>best){best=rs(me.score);try{localStorage.setItem("pw_best",best)}catch(e){}document.getElementById("best").textContent=best}
  document.getElementById("ot").textContent=t;var earned=rs(me.score/10);demoGems+=earned;try{localStorage.setItem("pw_demo_gems",demoGems)}catch(e){}
  document.getElementById("os").innerHTML="Score: <b>"+rs(me.score)+"</b><br>Length: <b>"+me.len+"</b> · Rank: <b>#"+rk+"</b><br>Best: <b>"+best+"</b> · Demo Gems earned: <b>"+earned+"</b> 💎";
  setTimeout(function(){document.getElementById("over").classList.remove("hide")},700)}
@@ -203,7 +225,7 @@ function renderShop(){
   var btn=document.createElement("button");
   if(active){btn.textContent="Equipped";btn.disabled=true}
   else if(owned){btn.textContent="Equip";btn.onclick=function(){if(item.type==="skin")equippedSkin=item.id;else equippedArena=item.id;saveShop();renderShop()}}
-  else{btn.textContent="Unlock · "+item.price+" 💎";btn.disabled=demoGems<item.price;btn.onclick=function(){if(demoGems<item.price)return;demoGems-=item.price;ownedItems.push(item.id);if(item.type==="skin")equippedSkin=item.id;else equippedArena=item.id;saveShop();renderShop()}}
+  else{btn.textContent="Unlock · "+item.price+" 💎";btn.disabled=demoGems<item.price;btn.onclick=function(){if(demoGems<item.price)return;playSfx("unlock");demoGems-=item.price;ownedItems.push(item.id);if(item.type==="skin")equippedSkin=item.id;else equippedArena=item.id;saveShop();renderShop()}}
   card.appendChild(btn);host.appendChild(card);
  });
 }
