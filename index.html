@@ -21,6 +21,15 @@ button.alt{background:#7c5cff;color:#fff}
 .hide{display:none!important}.s{color:#c9bdf5;font-size:.9rem}
 @media(max-width:420px){.box{padding:18px 16px}.box h1{font-size:1.75rem}#boost{width:70px;height:70px;right:14px;bottom:calc(16px + env(safe-area-inset-bottom,0px))}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+
+#shopMenu .box{max-width:520px;max-height:82vh;overflow:auto}
+.shop-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:14px 0;text-align:left}
+.shop-item{background:#1b1436;border:1px solid #7258bd;border-radius:14px;padding:12px}
+.shop-swatch{height:52px;border-radius:10px;margin-bottom:8px;background:linear-gradient(120deg,#24d9ff,#7c5cff,#ff5d8f)}
+.shop-item b{display:block}.shop-item small{color:#c9bdf5;display:block;min-height:32px}
+.shop-item button{width:100%;margin:8px 0 0;padding:9px}
+#shopWallet{color:#ffd23f;font-weight:bold}
+@media(max-width:380px){.shop-grid{grid-template-columns:1fr}}
 </style></head><body>
 <canvas id="c"></canvas>
 <button id="boost" aria-label="Hold to boost">⚡</button>
@@ -34,8 +43,16 @@ button.alt{background:#7c5cff;color:#fff}
 <input id="nm" maxlength="12" placeholder="Your name" value="Sparkle">
 <select id="mode"><option value="c">Classic: survive &amp; grow</option><option value="t">Time Attack: 90 seconds</option></select>
 <select id="dif"><option value="0">Easy bots</option><option value="1" selected>Normal bots</option><option value="2">Hard bots</option></select>
-<button onclick="start()">▶ Play</button>
+<button onclick="start()">▶ Play</button><button class="alt" onclick="openShop()">🛍 Shop</button>
 <div class="s" style="margin-top:12px">Steer: mouse / touch / arrow keys · Boost: hold click, Space, or ⚡<br>Best score: <b id="best">0</b></div>
+</div></div>
+
+<div class="ov hide" id="shopMenu"><div class="box">
+<h1>🛍 Wyrm Shop</h1>
+<div class="s">Cosmetic items only. No real money or payments.</div>
+<p id="shopWallet">Demo Gems: 0</p>
+<div id="shopItems" class="shop-grid"></div>
+<button class="alt" onclick="closeShop()">← Back to menu</button>
 </div></div>
 <div class="ov hide" id="over"><div class="box">
 <h1 id="ot">Game over</h1><div id="os" class="s" style="font-size:1.1rem;line-height:1.7"></div>
@@ -45,7 +62,8 @@ button.alt{background:#7c5cff;color:#fff}
 var cv=document.getElementById("c"),g=cv.getContext("2d"),W=3200,H=3200,SP=9,FOOD=420,BOTS=14;
 var snakes=[],food=[],parts=[],me,cam={x:W/2,y:H/2,z:1},st="menu",mouse=null,keys={},boost=false,tl=0,mode="c",dif=1,time=0,best=0,sh=0,names=["Zippy","Moss","Blip","Nova","Fizz","Gumdrop","Echo","Taro","Pixel","Rumble","Juno","Kiwi","Orbit","Pebble","Wisp","Mango"];
 var pal=[["#ff5d8f","#ffb3c9"],["#2ec4b6","#9ff3ea"],["#ffd23f","#fff0a8"],["#7c5cff","#c9bdf5"],["#ff9f1c","#ffd9a0"],["#4cc9f0","#b5ecfb"],["#80ed99","#d3fbd9"],["#f15bb5","#fbc1e6"]];
-try{best=+localStorage.getItem("pw_best")||0}catch(e){}
+var demoGems=0,ownedItems=["classic"],equippedSkin="classic",equippedArena="default";
+try{best=+localStorage.getItem("pw_best")||0;demoGems=+localStorage.getItem("pw_demo_gems")||0;ownedItems=JSON.parse(localStorage.getItem("pw_owned")||'["classic"]');equippedSkin=localStorage.getItem("pw_skin")||"classic";equippedArena=localStorage.getItem("pw_arena")||"default"}catch(e){}
 document.getElementById("best").textContent=best;
 function R(a,b){return a+Math.random()*(b-a)}
 function rs(n){return Math.max(0,Math.floor(n))}
@@ -62,10 +80,13 @@ function gemp(t,v,c){var q=pt();gem(q.x,q.y,t,v,c)}
 function gem(x,y,t,v,c){food.push({x:x,y:y,t:t||0,v:v||1,r:t==1?8:t==2?11:t>=3?11:5,c:c||pal[Math.floor(R(0,pal.length))][0],p:R(0,6),e:fr(t||0)})}
 function spawn(){var r=Math.random();if(r<.03)gemp(3+Math.floor(R(0,3)),0,["#4cc9f0","#80ed99","#ffd23f"][Math.floor(R(0,3))]);
  else if(r<.07)gemp(2,8,"#ffd23f");else if(r<.2)gemp(1,3);else gemp(0,1)}
-function start(){document.getElementById("menu").classList.add("hide");document.getElementById("over").classList.add("hide");document.getElementById("pauseMenu").style.display="none";
+function start(){document.getElementById("menu").classList.add("hide");document.getElementById("shopMenu").classList.add("hide");document.getElementById("over").classList.add("hide");document.getElementById("pauseMenu").style.display="none";
  document.getElementById("pauseBtn").style.display="block";
  mode=document.getElementById("mode").value;dif=+document.getElementById("dif").value;snakes=[];food=[];parts=[];time=mode=="t"?90:0;
- me=null;me=mk(document.getElementById("nm").value.trim()||"Player",false);snakes.push(me);
+ me=null;me=mk(document.getElementById("nm").value.trim()||"Player",false);
+ if(equippedSkin==="neon"){me.c1="#20e7ff";me.c2="#c7faff"}
+ if(equippedSkin==="rainbow"){me.c1="#ff5d8f";me.c2="#ffd23f"}
+ snakes.push(me);
  for(var i=0;i<BOTS;i++)snakes.push(mk(names[i%names.length],true));
  for(i=0;i<FOOD;i++)spawn();cam.x=me.x;cam.y=me.y;st="play";document.getElementById("boost").style.display="ontouchstart" in window?"block":"none"}
 function toMenu(){document.getElementById("over").classList.add("hide");document.getElementById("pauseMenu").style.display="none";document.getElementById("pauseBtn").style.display="none";document.getElementById("boost").style.display="none";document.getElementById("menu").classList.remove("hide");st="menu";boost=false}
@@ -73,7 +94,8 @@ function togglePause(){if(st==="play"){st="pause";boost=false;document.getElemen
 function die(s){if(s.dead)return;s.dead=true;for(var i=0;i<s.segs.length;i+=2)gem(s.segs[i].x+R(-8,8),s.segs[i].y+R(-8,8),1,3,s.c1);
  for(i=0;i<25;i++)burst(s.x,s.y,s.c1,1.6);if(s===me){sh=14;end("You were caught!")}else s.rr=3}
 function end(t){st="over";boost=false;document.getElementById("boost").style.display="none";document.getElementById("pauseMenu").style.display="none";document.getElementById("pauseBtn").style.display="none";var rk=rank();if(me.score>best){best=rs(me.score);try{localStorage.setItem("pw_best",best)}catch(e){}document.getElementById("best").textContent=best}
- document.getElementById("ot").textContent=t;document.getElementById("os").innerHTML="Score: <b>"+rs(me.score)+"</b><br>Length: <b>"+me.len+"</b> · Rank: <b>#"+rk+"</b><br>Best: <b>"+best+"</b> · Coins earned: <b>"+rs(me.score/10)+"</b> 🪙";
+ document.getElementById("ot").textContent=t;var earned=rs(me.score/10);demoGems+=earned;try{localStorage.setItem("pw_demo_gems",demoGems)}catch(e){}
+ document.getElementById("os").innerHTML="Score: <b>"+rs(me.score)+"</b><br>Length: <b>"+me.len+"</b> · Rank: <b>#"+rk+"</b><br>Best: <b>"+best+"</b> · Demo Gems earned: <b>"+earned+"</b> 💎";
  setTimeout(function(){document.getElementById("over").classList.remove("hide")},700)}
 function rank(){var a=snakes.filter(function(s){return!s.dead}).sort(function(a,b){return b.score-a.score});var i=a.indexOf(me);return i<0?a.length+1:i+1}
 function burst(x,y,c,k){for(var i=0;i<(k?3:6);i++){var a=R(0,6.28),v=R(40,140)*(k||1);parts.push({x:x,y:y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,l:.5,c:c})}}
@@ -126,7 +148,7 @@ function update(dt){
   cam.x+=(me.x-cam.x)*Math.min(1,dt*6);cam.y+=(me.y-cam.y)*Math.min(1,dt*6)}
  sh=Math.max(0,sh-dt*30)}
 function circ(x,y,r,c){g.fillStyle=c;g.beginPath();g.arc(x,y,r,0,6.2832);g.fill()}
-function draw(){var w=innerWidth,h=innerHeight;g.setTransform(pixelRatio,0,0,pixelRatio,0,0);g.fillStyle="#2b2050";g.fillRect(0,0,w,h);
+function draw(){var w=innerWidth,h=innerHeight;g.setTransform(pixelRatio,0,0,pixelRatio,0,0);g.fillStyle=equippedArena==="galaxy"?"#101b46":equippedArena==="sunset"?"#51264e":"#2b2050";g.fillRect(0,0,w,h);
  g.translate(w/2+R(-sh,sh),h/2+R(-sh,sh));g.scale(cam.z,cam.z);g.translate(-cam.x,-cam.y);
  var vx=w/2/cam.z,vy=h/2/cam.z;
  g.strokeStyle="#ffffff14";g.lineWidth=2;g.beginPath();
@@ -156,6 +178,34 @@ function hud(w,h){g.setTransform(pixelRatio,0,0,pixelRatio,0,0);if(st=="menu"||!
  var m=100,mx=16,my=h-m-16-(env()),k=m/3200;g.fillStyle="#0008";g.fillRect(mx,my,m,m);
  for(i=0;i<snakes.length;i++){var s=snakes[i];if(s.dead)continue;if(Math.abs(s.x-me.x)<1600&&Math.abs(s.y-me.y)<1600){g.fillStyle=s===me?"#ffd23f":s.c1;g.fillRect(mx+m/2+(s.x-me.x)*k-2,my+m/2+(s.y-me.y)*k-2,s===me?5:3,s===me?5:3)}}}
 function env(){return 0}
+
+var shopCatalog=[
+ {id:"classic",name:"Classic Wyrm",desc:"The original look — free",price:0,type:"skin",swatch:"linear-gradient(120deg,#ff5d8f,#ffb3c9)"},
+ {id:"neon",name:"Neon Wyrm",desc:"Electric blue glow colors",price:50,type:"skin",swatch:"linear-gradient(120deg,#20e7ff,#c7faff)"},
+ {id:"rainbow",name:"Rainbow Wyrm",desc:"A bright two-tone rainbow style",price:80,type:"skin",swatch:"linear-gradient(120deg,#ff5d8f,#ffd23f,#4cc9f0)"},
+ {id:"galaxy",name:"Galaxy Arena",desc:"A deep-space arena background",price:100,type:"arena",swatch:"linear-gradient(120deg,#101b46,#7258bd,#20e7ff)"},
+ {id:"sunset",name:"Sunset Arena",desc:"A warm sunset arena background",price:100,type:"arena",swatch:"linear-gradient(120deg,#51264e,#ff9f1c,#ffd23f)"}
+];
+function saveShop(){try{localStorage.setItem("pw_demo_gems",demoGems);localStorage.setItem("pw_owned",JSON.stringify(ownedItems));localStorage.setItem("pw_skin",equippedSkin);localStorage.setItem("pw_arena",equippedArena)}catch(e){}}
+function openShop(){document.getElementById("menu").classList.add("hide");document.getElementById("shopMenu").classList.remove("hide");renderShop()}
+function closeShop(){document.getElementById("shopMenu").classList.add("hide");document.getElementById("menu").classList.remove("hide")}
+function renderShop(){
+ document.getElementById("shopWallet").textContent="Demo Gems: "+demoGems+" 💎";
+ var host=document.getElementById("shopItems");host.innerHTML="";
+ shopCatalog.forEach(function(item){
+  var owned=ownedItems.indexOf(item.id)>=0,active=item.type==="skin"?equippedSkin===item.id:equippedArena===item.id;
+  var card=document.createElement("div");card.className="shop-item";
+  var sw=document.createElement("div");sw.className="shop-swatch";sw.style.background=item.swatch;card.appendChild(sw);
+  var title=document.createElement("b");title.textContent=item.name;card.appendChild(title);
+  var desc=document.createElement("small");desc.textContent=item.desc;card.appendChild(desc);
+  var btn=document.createElement("button");
+  if(active){btn.textContent="Equipped";btn.disabled=true}
+  else if(owned){btn.textContent="Equip";btn.onclick=function(){if(item.type==="skin")equippedSkin=item.id;else equippedArena=item.id;saveShop();renderShop()}}
+  else{btn.textContent="Unlock · "+item.price+" 💎";btn.disabled=demoGems<item.price;btn.onclick=function(){if(demoGems<item.price)return;demoGems-=item.price;ownedItems.push(item.id);if(item.type==="skin")equippedSkin=item.id;else equippedArena=item.id;saveShop();renderShop()}}
+  card.appendChild(btn);host.appendChild(card);
+ });
+}
+
 var last=performance.now();function loop(n){var dt=Math.min(.05,(n-last)/1000);last=n;update(dt);draw();requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
 addEventListener("mousemove",function(e){mouse={x:e.clientX,y:e.clientY}});
