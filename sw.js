@@ -1,4 +1,4 @@
-const CACHE_NAME = 'prism-wyrms-v3';
+const CACHE_NAME = 'prism-wyrms-v4';
 const APP_FILES = [
   './',
   './index.html',
